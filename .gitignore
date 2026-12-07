@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated stereo data (rig-specific / large binaries)
+calib_images/
+snapshots/
+*.npz
+*.npy
+
+# Editor & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
