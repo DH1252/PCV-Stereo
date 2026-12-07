@@ -48,7 +48,7 @@ def open_camera(cam_id: int) -> cv2.VideoCapture:
     if not (platform.system() == "Windows" and WIN_BACKEND == "DSHOW"):
         cap.set(cv2.CAP_PROP_FOURCC, mjpg)
 
-    cap.grab()  # Start stream before applying UVC focus lock
+    cap.grab()  
     if LOCK_FOCUS:
         cap.set(cv2.CAP_PROP_AUTOFOCUS, 0)
         cap.set(cv2.CAP_PROP_FOCUS, MANUAL_FOCUS)
@@ -60,7 +60,6 @@ def open_camera(cam_id: int) -> cv2.VideoCapture:
 
 
 class CameraStream:
-    """Background grabber that timestamps frames and drops identical duplicates."""
 
     def __init__(self, cap: cv2.VideoCapture, maxlen: int = 12):
         self.cap = cap
@@ -99,7 +98,6 @@ class CameraStream:
 
 
 class StereoRig:
-    """Dual camera rig bracketing each left frame between two consecutive right frames."""
 
     def __init__(self, left_id: int = LEFT_CAM_ID, right_id: int = RIGHT_CAM_ID):
         self.left = CameraStream(open_camera(left_id))
@@ -113,7 +111,6 @@ class StereoRig:
         self.release()
 
     def read_bracketed_pair(self, max_gap_ms: float = 120.0):
-        """Returns (frame_l, frame_r0, frame_r1, alpha) or None if no new pair is ready."""
         buf_l = self.left.snapshot()
         buf_r = self.right.snapshot()
         if not buf_l or not buf_r:

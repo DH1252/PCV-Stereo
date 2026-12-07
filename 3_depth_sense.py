@@ -90,16 +90,18 @@ def main():
     warper = TemporalWarper(flow_scale=0.5)
     stabilizer = DisparityStabilizer()
     print(f"Working size: {calib.work_size[0]}x{calib.work_size[1]} | numDisp={num_disp} | depth [{min_mm/1000:.2f}m, {max_mm/1000:.2f}m]")
-    print("Controls: LClick=XYZ | RClick(x2)=3D ruler | MClick/'x'=clear | 't'=warp | 'w'=WLS | 'f'=stab | 'e'=epipolar | 's'=save | 'q'=quit")
+    print("Controls: LClick=XYZ | RClick(x2)=3D ruler | MClick/'x'=clear | Space=freeze | 't'=warp | 'w'=WLS | 'f'=stab | 'e'=epipolar | 's'=save | 'q'=quit")
 
     state = UIState()
     use_warp = True
     use_wls = matcher.wls is not None
     use_stab = True
+    frozen = False
     show_epipolar = False
     snap_idx = 0
     fps = 0.0
     prev_t = time.monotonic()
+    rect_l = rect_r = disp = depth_mm = depth_bgr = None
 
     for win in ("Rectified Left", "Depth Map"):
         cv2.namedWindow(win, cv2.WINDOW_NORMAL)
@@ -109,37 +111,40 @@ def main():
     with StereoRig() as rig:
         try:
             while True:
-                pair = rig.read_bracketed_pair()
-                if pair is None:
-                    time.sleep(0.001)
-                    continue
+                if not frozen:
+                    pair = rig.read_bracketed_pair()
+                    if pair is None:
+                        time.sleep(0.001)
+                        continue
 
-                frame_l, frame_r0, frame_r1, alpha = pair
-                fh, fw = frame_l.shape[:2]
-                if (fw, fh) != calib.calib_size:
-                    raise RuntimeError(f"Frame size {fw}x{fh} != calibration {calib.calib_size[0]}x{calib.calib_size[1]}")
+                    frame_l, frame_r0, frame_r1, alpha = pair
+                    fh, fw = frame_l.shape[:2]
+                    if (fw, fh) != calib.calib_size:
+                        raise RuntimeError(f"Frame size {fw}x{fh} != calibration {calib.calib_size[0]}x{calib.calib_size[1]}")
 
-                now = time.monotonic()
-                if now > prev_t:
-                    inst = 1.0 / (now - prev_t)
-                    fps = inst if fps == 0.0 else (0.85 * fps + 0.15 * inst)
-                prev_t = now
+                    now = time.monotonic()
+                    if now > prev_t:
+                        inst = 1.0 / (now - prev_t)
+                        fps = inst if fps == 0.0 else (0.85 * fps + 0.15 * inst)
+                    prev_t = now
 
-                rect_l = calib.rectify_left(frame_l)
-                if use_warp and frame_r1 is not None:
-                    rect_r = warper.warp(calib.rectify_right(frame_r0), calib.rectify_right(frame_r1), alpha)
-                else:
-                    rect_r = calib.rectify_right(frame_r1 if (frame_r1 is not None and alpha > 0.5) else frame_r0)
+                    rect_l = calib.rectify_left(frame_l)
+                    if use_warp and frame_r1 is not None:
+                        rect_r = warper.warp(calib.rectify_right(frame_r0), calib.rectify_right(frame_r1), alpha)
+                    else:
+                        rect_r = calib.rectify_right(frame_r1 if (frame_r1 is not None and alpha > 0.5) else frame_r0)
 
-                disp = matcher.compute(rect_l, rect_r, use_wls=use_wls, valid_rect=calib.valid_rect)
-                if use_stab:
-                    disp = stabilizer.apply(disp, rect_l)
-                depth_mm = disparity_to_depth_mm(disp, calib.Q, min_mm, max_mm)
+                    disp = matcher.compute(rect_l, rect_r, use_wls=use_wls, valid_rect=calib.valid_rect)
+                    if use_stab:
+                        disp = stabilizer.apply(disp, rect_l)
+                    depth_mm = disparity_to_depth_mm(disp, calib.Q, min_mm, max_mm)
+                    depth_bgr = colorize_depth(depth_mm, min_mm, max_mm)
 
                 vis_l = rect_l.copy()
-                vis_d = colorize_depth(depth_mm, min_mm, max_mm)
-                hud = f"{fps:.1f} fps | Warp: {'ON' if use_warp else 'OFF'} | WLS: {'ON' if use_wls else 'OFF'} | Stab: {'ON' if use_stab else 'OFF'}"
-                draw_label(vis_l, hud, (8, 22), (0, 255, 0))
+                vis_d = depth_bgr.copy()
+                prefix = "FROZEN" if frozen else f"{fps:.1f} fps"
+                hud = f"{prefix} | Warp: {'ON' if use_warp else 'OFF'} | WLS: {'ON' if use_wls else 'OFF'} | Stab: {'ON' if use_stab else 'OFF'}"
+                draw_label(vis_l, hud, (8, 22), (0, 220, 255) if frozen else (0, 255, 0))
                 draw_overlays((vis_l, vis_d), state, disp, depth_mm, calib.Q)
 
                 cv2.imshow("Rectified Left", vis_l)
@@ -151,8 +156,13 @@ def main():
                         cv2.line(epi, (0, y), (epi.shape[1], y), (0, 255, 0), 1)
                     cv2.imshow("Epipolar Check", epi)
 
-                key = cv2.waitKey(1) & 0xFF
-                if key == ord("t"):
+                key = cv2.waitKey(15 if frozen else 1) & 0xFF
+                if key == ord(" ") and rect_l is not None:
+                    frozen = not frozen
+                    if not frozen:
+                        stabilizer.reset()
+                        prev_t = time.monotonic()
+                elif key == ord("t"):
                     use_warp = not use_warp
                 elif key == ord("w") and matcher.wls is not None:
                     use_wls = not use_wls

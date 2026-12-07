@@ -4,6 +4,9 @@ OpenCV + Numpy Stereo Camera rectification dengan SGBM (Semi-Global Block Matchi
 
 ![Gambar 1](1.png)
 ![Gambar 2](2.png)
+![Gambar 3](3.png)
+![Gambar 4](4.png)
+![Gambar 5](5.png)
 ## Setup
 
 ```bash
@@ -36,7 +39,7 @@ Setting `LEFT_CAM_ID`, `RIGHT_CAM_ID`, `CHESSBOARD_SIZE`, dan `SQUARE_SIZE_MM` d
    ```
    Options: `--calib`, `--width 640`, `--mode 3way|hh`, `--min-depth 0.25`, `--max-depth 20.0`.
 
-   Controls: `Left-Click` XYZ, `Right-Click` (x2) 3D ruler, `Middle-Click`/`x` clear, `t` warp, `w` WLS, `f` stabilizer, `e` epipolar check, `s` snapshot, `q` quit.
+   Controls: `Left-Click` XYZ, `Right-Click` (x2) 3D ruler, `Middle-Click`/`x` clear, `Space` freeze, `t` warp, `w` WLS, `f` stabilizer, `e` epipolar check, `s` snapshot, `q` quit.
 
 ## Alur
 ### Step 1: Kalibrasi

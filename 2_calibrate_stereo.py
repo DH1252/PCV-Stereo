@@ -19,7 +19,6 @@ def detect_corners(gray: np.ndarray):
 
 
 def align_corner_order(cl: np.ndarray, cr: np.ndarray) -> np.ndarray:
-    """Flips right corners if detected 180 degrees reversed relative to left."""
     cols = CHESSBOARD_SIZE[0]
     a, b = cl.reshape(-1, 2), cr.reshape(-1, 2)
     if np.dot(a[cols - 1] - a[0], b[cols - 1] - b[0]) < 0 and np.dot(a[-cols] - a[0], b[-cols] - b[0]) < 0:

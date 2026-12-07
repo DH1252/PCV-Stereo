@@ -163,7 +163,6 @@ class StereoMatcher:
             disp_i16 = dl
 
         disp = disp_i16.astype(np.float32) / 16.0
-        # Reject invalid disparities and WLS zero-confidence INT16_MAX overflow pixels
         valid = np.isfinite(disp) & (disp >= 0.5) & (disp < float(nd))
         if valid_rect is not None:
             valid &= valid_rect
