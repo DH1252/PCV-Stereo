@@ -7,6 +7,7 @@ OpenCV + Numpy Stereo Camera rectification dengan SGBM (Semi-Global Block Matchi
 ![Gambar 3](3.png)
 ![Gambar 4](4.png)
 ![Gambar 5](5.png)
+Video: https://drive.google.com/drive/folders/1oeoI7UJS8WApFfIpoQJkajAXdbTguMkD?usp=sharing
 ## Setup
 
 ```bash
